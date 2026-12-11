@@ -1,0 +1,5 @@
+.DS_Store
+# Original phone recordings are 0.4-1 GB (over GitHub's 100 MB limit).
+# Compressed copies live in assets/video/; full quality is on Google Drive.
+*.MOV
+*.mov

@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inclusive Mode: Socrative Redesign Case Study | Aiwei Ivy Zhang</title>
+<meta name="description" content="Design case study for Inclusive Mode, a bilingual support feature for Socrative. CS 6460 Educational Technology, Georgia Tech, Team 22.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,650&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #faf8f4;
+    --card: #ffffff;
+    --ink: #1c1b19;
+    --muted: #5e5a53;
+    --line: #e6e1d8;
+    --accent: #c2410c;
+    --accent-soft: #fff1e8;
+    --blue: #1f4e79;
+    --blue-soft: #eaf1f8;
+    --sticky: #fff6b8;
+    --radius: 14px;
+    --prose: 720px;
+    --wide: 1120px;
+    --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    --serif: "Fraunces", Georgia, "Songti SC", serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--sans); font-size: 17px; line-height: 1.65; -webkit-font-smoothing: antialiased; }
+  img { max-width: 100%; display: block; }
+  a { color: var(--blue); text-underline-offset: 3px; }
+  a:hover { color: var(--accent); }
+
+  /* ---------- top bar ---------- */
+  .topbar { position: sticky; top: 0; z-index: 50; background: rgba(250,248,244,.92); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+  .topbar-inner { max-width: var(--wide); margin: 0 auto; padding: 0 24px; height: 56px; display: flex; align-items: center; gap: 24px; }
+  .brand { font-weight: 700; font-size: 15px; color: var(--ink); text-decoration: none; white-space: nowrap; }
+  .brand span { color: var(--muted); font-weight: 500; }
+  .jump { display: flex; gap: 4px; margin-left: auto; overflow-x: auto; scrollbar-width: none; }
+  .jump::-webkit-scrollbar { display: none; }
+  .jump a { font-size: 14px; font-weight: 500; color: var(--muted); text-decoration: none; padding: 6px 12px; border-radius: 999px; white-space: nowrap; transition: background .15s, color .15s; }
+  .jump a b { color: var(--accent); font-weight: 700; margin-right: 2px; }
+  .jump a:hover { background: var(--accent-soft); color: var(--ink); }
+  .jump a.active { background: var(--ink); color: #fff; }
+  .jump a.active b { color: #ffb38a; }
+
+  /* ---------- layout ---------- */
+  .wrap { max-width: var(--wide); margin: 0 auto; padding: 0 24px; }
+  .prose { max-width: var(--prose); }
+  .center { margin-left: auto; margin-right: auto; }
+
+  /* ---------- hero ---------- */
+  .hero { padding: 72px 0 40px; }
+  .eyebrow { font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin: 0 0 14px; }
+  h1 { font-family: var(--serif); font-weight: 650; font-size: clamp(44px, 7vw, 76px); line-height: 1.02; letter-spacing: -.02em; margin: 0; }
+  h1 .zh { font-family: var(--sans); font-weight: 500; color: var(--muted); font-size: .5em; letter-spacing: 0; margin-left: .3em; }
+  .subtitle { font-size: clamp(19px, 2.2vw, 23px); line-height: 1.5; color: #3a3833; max-width: 820px; margin: 20px 0 0; }
+  .meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; margin: 40px 0 28px; }
+  .meta div { background: var(--card); padding: 16px 18px; }
+  .meta h4 { margin: 0 0 4px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+  .meta p { margin: 0; font-size: 15px; line-height: 1.5; }
+  .buttons { display: flex; flex-wrap: wrap; gap: 10px; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; text-decoration: none; padding: 11px 18px; border-radius: 999px; border: 1.5px solid var(--ink); color: var(--ink); background: transparent; transition: background .15s, color .15s; }
+  .btn:hover { background: var(--ink); color: #fff; }
+  .btn.primary { background: var(--ink); color: #fff; }
+  .btn.primary:hover { background: var(--accent); border-color: var(--accent); }
+  .btn svg { width: 16px; height: 16px; }
+
+  .hero-shot { margin: 48px 0 0; }
+  .browser { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 24px 60px -24px rgba(28,27,25,.25); overflow: hidden; }
+  .browser-bar { display: flex; gap: 6px; padding: 12px 14px; border-bottom: 1px solid var(--line); background: #f3f0ea; }
+  .browser-bar i { width: 11px; height: 11px; border-radius: 50%; background: #d8d2c6; }
+
+  /* ---------- sections ---------- */
+  section { padding: 56px 0 24px; }
+  .part { display: flex; align-items: center; gap: 14px; margin: 0 0 10px; }
+  .part .letter { font-family: var(--serif); font-weight: 650; font-size: 22px; width: 42px; height: 42px; border-radius: 50%; background: var(--accent); color: #fff; display: grid; place-items: center; flex: none; }
+  .part .kicker { font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  h2 { font-family: var(--serif); font-weight: 650; font-size: clamp(32px, 4.4vw, 46px); line-height: 1.1; letter-spacing: -.015em; margin: 0 0 22px; }
+  h3 { font-size: 22px; line-height: 1.3; margin: 44px 0 12px; letter-spacing: -.01em; }
+  h4 { font-size: 17px; margin: 24px 0 6px; }
+  p { margin: 0 0 16px; }
+  .lead { font-size: 20px; line-height: 1.6; color: #34322d; }
+  .divider { border: 0; border-top: 1px solid var(--line); margin: 32px 0 0; }
+  ul.clean { padding-left: 1.2em; margin: 0 0 16px; }
+  ul.clean li { margin: 6px 0; }
+  .muted { color: var(--muted); }
+  .small { font-size: 14px; }
+
+  /* ---------- figures ---------- */
+  figure { margin: 28px 0; }
+  figure .frame { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; }
+  figure img.zoom { cursor: zoom-in; border-radius: 8px; width: 100%; }
+  figcaption { font-size: 14px; color: var(--muted); margin-top: 10px; line-height: 1.5; }
+  figcaption b { color: var(--ink); }
+  .hint { font-size: 12px; color: #8a857b; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .phones { display: flex; justify-content: center; gap: 22px; flex-wrap: wrap; }
+  .phones figure { margin: 0; width: 280px; }
+
+  /* ---------- callouts & cards ---------- */
+  .callout { background: var(--accent-soft); border-left: 4px solid var(--accent); padding: 18px 22px; border-radius: 0 var(--radius) var(--radius) 0; margin: 24px 0; }
+  .callout p:last-child { margin-bottom: 0; }
+  .callout.blue { background: var(--blue-soft); border-color: var(--blue); }
+  .quote { font-family: var(--serif); font-size: 24px; line-height: 1.4; font-weight: 500; margin: 32px 0; padding-left: 22px; border-left: 3px solid var(--ink); }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin: 20px 0; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; }
+  .card h4 { margin: 0 0 6px; font-size: 16px; }
+  .card p { font-size: 15px; margin: 0; color: #3a3833; }
+  .card .tag { display: inline-block; font-size: 12px; font-weight: 600; color: var(--accent); letter-spacing: .04em; text-transform: uppercase; margin-bottom: 8px; }
+
+  /* sticky notes */
+  .board { background: #f1efe9; border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; margin: 20px 0; }
+  .board h4 { margin: 0 0 12px; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .board h4 + .notes { margin-bottom: 22px; }
+  .notes { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; }
+  .note { background: var(--sticky); padding: 14px 14px 16px; font-size: 14.5px; line-height: 1.45; box-shadow: 0 2px 0 rgba(0,0,0,.04), 0 8px 16px -10px rgba(0,0,0,.25); transform: rotate(-.6deg); }
+  .note:nth-child(even) { transform: rotate(.7deg); }
+  .note.pink { background: #ffd6dc; }
+  .note.green { background: #d7f2c2; }
+
+  /* tables */
+  .table-wrap { overflow-x: auto; margin: 20px 0 24px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }
+  table { border-collapse: collapse; width: 100%; font-size: 15px; line-height: 1.5; }
+  th, td { text-align: left; vertical-align: top; padding: 14px 16px; border-bottom: 1px solid var(--line); }
+  th { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); background: #f6f3ee; font-weight: 600; }
+  tr:last-child td { border-bottom: 0; }
+  td:first-child { font-weight: 600; }
+  td.arrow { width: 28px; color: var(--accent); font-weight: 700; padding-left: 0; padding-right: 0; text-align: center; }
+
+  /* evolution timeline */
+  .timeline { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; margin: 28px 0; counter-reset: step; }
+  .step { position: relative; padding: 0 16px 0 0; }
+  .step::before { counter-increment: step; content: counter(step); display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--card); border: 2px solid var(--ink); font-weight: 700; font-size: 14px; position: relative; z-index: 1; }
+  .step::after { content: ""; position: absolute; top: 17px; left: 34px; right: 0; height: 2px; background: var(--ink); opacity: .2; }
+  .step:last-child::after { display: none; }
+  .step:last-child::before { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .step h4 { margin: 12px 0 4px; font-size: 16px; }
+  .step p { font-size: 14px; color: var(--muted); margin: 0; line-height: 1.5; }
+
+  /* videos */
+  .videos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin: 24px 0; }
+  .video-card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+  .video-card video { width: 100%; aspect-ratio: 9 / 16; background: #111; display: block; }
+  .video-card .vc-body { padding: 12px 14px 14px; }
+  .video-card h4 { margin: 0 0 2px; font-size: 15px; }
+  .video-card p { margin: 0; font-size: 13px; color: var(--muted); }
+  .embed { position: relative; aspect-ratio: 16 / 9; background: #111; border-radius: var(--radius); overflow: hidden; border: 1px solid var(--line); }
+  .embed iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+
+  .reflect { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 20px 0; }
+  .reflect .card h4 { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+  .reflect .card ul { margin: 8px 0 0; padding-left: 1.1em; font-size: 15px; }
+  .reflect .card li { margin: 6px 0; }
+
+  footer { border-top: 1px solid var(--line); margin-top: 64px; padding: 28px 0 48px; font-size: 14px; color: var(--muted); }
+  footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+
+  /* lightbox */
+  .lightbox { position: fixed; inset: 0; z-index: 100; background: rgba(20,19,17,.92); display: none; align-items: center; justify-content: center; padding: 32px; cursor: zoom-out; }
+  .lightbox.open { display: flex; }
+  .lightbox img { max-width: 100%; max-height: 100%; border-radius: 8px; box-shadow: 0 20px 60px rgba(0,0,0,.5); }
+  .lightbox .lb-cap { position: absolute; bottom: 16px; left: 0; right: 0; text-align: center; color: #ddd; font-size: 14px; padding: 0 24px; }
+  .lightbox button { position: absolute; top: 16px; right: 20px; background: none; border: 0; color: #fff; font-size: 34px; cursor: pointer; line-height: 1; }
+
+  @media (max-width: 860px) {
+    .grid-2, .grid-3, .videos, .reflect { grid-template-columns: 1fr; }
+    .timeline { grid-template-columns: 1fr; gap: 18px; }
+    .step { padding: 0 0 0 48px; }
+    .step::before { position: absolute; left: 0; top: 0; }
+    .step::after { display: none; }
+    .step h4 { margin-top: 4px; }
+    .brand span { display: none; }
+    .videos { max-width: 360px; margin-left: auto; margin-right: auto; }
+  }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  .table-wrap.center, .reflect.center { margin-left: auto; margin-right: auto; }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="#top">Aiwei Ivy Zhang <span>· Inclusive Mode</span></a>
+    <nav class="jump" aria-label="Case study sections">
+      <a href="#background"><b>a</b> Background</a>
+      <a href="#research"><b>b</b> Research</a>
+      <a href="#inspirations"><b>c</b> Inspirations</a>
+      <a href="#prototyping"><b>d</b> Prototyping</a>
+      <a href="#final"><b>e</b> Testing &amp; final</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+
+<!-- ================= HERO ================= -->
+<div class="wrap hero">
+  <p class="eyebrow">Socrative Redesign · Educational Technology Case Study</p>
+  <h1>Inclusive Mode<span class="zh">包容模式</span></h1>
+  <p class="subtitle">Bilingual support that stays with a student through a whole Socrative activity, from the instructions and questions to feedback and revision, so academic English doesn't decide whose understanding gets seen.</p>
+
+  <div class="meta">
+    <div><h4>Course</h4><p>CS 6460 Educational Technology<br>Georgia Tech · Fall 2026</p></div>
+    <div><h4>Team</h4><p>Team 22: Khoa Nguyen, Arya Bhanushali, Aiwei Ivy Zhang, Diya Kaimal, Moi Reilly</p></div>
+    <div><h4>My feature</h4><p>Inequalities challenge: <b>Inclusive Mode</b>, built into the team's prior-knowledge prequiz</p></div>
+    <div><h4>Methods &amp; tools</h4><p>Lecture synthesis, affinity diagramming, sketching, clickable mid-fi prototype, think-aloud testing, TA critique, Figma</p></div>
+  </div>
+
+  <div class="buttons">
+    <a class="btn primary" href="https://www.figma.com/proto/4pDbtlfx5TLGc4MhVM8cNQ/Full-Figma-0-Design?node-id=2250-508&amp;t=gZOqJcaahljsVCKS-1&amp;starting-point-node-id=2250%3A508" target="_blank" rel="noopener">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7M8 7h9v9"/></svg>Open the team Figma prototype</a>
+    <a class="btn" href="#final">Watch the walkthrough</a>
+    <a class="btn" href="assets/final_powerpoint/CS%206460%20Final%20presentation%20.pdf" target="_blank" rel="noopener">Team presentation (PDF)</a>
+    <a class="btn" href="assets/full_assignment_write-ups/EdTech%20Planning%20(1).pdf" target="_blank" rel="noopener">Full team report (PDF)</a>
+  </div>
+
+  <figure class="hero-shot">
+    <div class="browser">
+      <div class="browser-bar"><i></i><i></i><i></i></div>
+      <img class="zoom" src="assets/img/final-question.jpg" alt="Final Inclusive Mode screen: Question 1 of the natural-selection prequiz shown in English and Chinese, with bilingual answer choices, a confidence rating, and a Step 3 of 9 progress bar." data-caption="Final prototype: a natural-selection question with English and Chinese side by side, a bilingual confidence rating, and visible progress.">
+    </div>
+    <figcaption><b>Final prototype.</b> Question 1 of the natural-selection prequiz. The question, answer choices, confidence rating and navigation all appear in English and Chinese. <span class="hint">Click any image to enlarge.</span></figcaption>
+  </figure>
+</div>
+
+<!-- ================= A. BACKGROUND ================= -->
+<section id="background">
+  <div class="wrap">
+    <div class="prose center">
+      <div class="part"><span class="letter">a</span><span class="kicker">Understand the problem</span></div>
+      <h2>Background &amp; Pain Points</h2>
+
+      <p class="lead">Socrative is a classroom quiz platform. Teachers run quizzes, polls and exit tickets, watch answers arrive live, and get auto-graded reports. It is fast and simple. It also assumes every student reads and writes academic English comfortably.</p>
+
+      <p>My challenge was <b>inequalities</b>. I focused on <b>language-based inequality in classroom participation</b>. A student may understand a concept and still struggle to interpret academic English or explain their reasoning in it. When that happens, a quiz measures their English as much as their understanding. Language demands can affect whose understanding becomes visible.</p>
+
+      <div class="callout">
+        <p><b>Where Socrative falls short (team audit):</b> no linguistic support for language-heavy subjects, and no low-fidelity mode for students with limited connectivity.</p>
+      </div>
+
+      <h3>Who I designed for</h3>
+      <p>My target user changed twice before I settled on one.</p>
+      <ul class="clean">
+        <li><b>First hypothesis: Lin.</b> A fictional bilingual eighth-grader learning ratios on a shared household phone with limited mobile data. Lin was a design hypothesis, not a student I interviewed.</li>
+        <li><b>Refined audience.</b> My TA raised the need for age-appropriate recruitment, so our team narrowed the audience to <b>college and graduate students</b>.</li>
+        <li><b>Final persona.</b> A multilingual college learner who needs help interpreting academic language and expressing what they already know. This matches our team persona, Alex.</li>
+      </ul>
+    </div>
+
+    <figure class="center" style="max-width: 860px;">
+      <div class="frame"><img class="zoom" src="assets/img/persona-alex.jpg" alt="Persona card for Alex: 20 years old, second-year college student, first language Mandarin Chinese. Goals: do well in classes, feel more confident, participate more. Challenges include struggling with academic terminology in English." data-caption="Team persona: Alex, 20, second-year college student whose first language is Mandarin Chinese."></div>
+      <figcaption><b>Team persona: Alex.</b> His challenges include "sometimes struggles with academic terminology in English" and hesitating to ask for help in class. Every team feature was designed for him.</figcaption>
+    </figure>
+
+    <div class="prose center">
+      <h3>Pain points</h3>
+    </div>
+    <div class="cards">
+      <div class="card"><span class="tag">Hidden understanding</span><h4>Language masks knowledge</h4><p>Students who know the concept can still misread an academic-English question or fail to explain their reasoning in English.</p></div>
+      <div class="card"><span class="tag">Terminology</span><h4>Unfamiliar terms stall progress</h4><p>One forgotten word, such as "tangent", can block a whole problem, especially for students preparing for English-language exams.</p></div>
+      <div class="card"><span class="tag">Continuity</span><h4>Support that stops too early</h4><p>A translated entry screen alone isn't enough. Instructions, feedback and revision are where language load is highest.</p></div>
+      <div class="card"><span class="tag">Dignity</span><h4>Help shouldn't single anyone out</h4><p>Language options should be open to everyone, with no justification needed, so choosing them carries no stigma.</p></div>
+    </div>
+
+    <div class="prose center">
+      <h3>What the challenge lectures taught me</h3>
+      <p>The inequalities lectures covered <b>opportunity barriers</b>, <b>language-related stereotypes</b>, and the link between <b>cultural identity and participation</b>. They recommended multilingual interfaces and treating students' home languages as <i>resources</i> rather than deficits. Those ideas led to two design rules. First, language choices are available to everyone without justification. Second, the conceptual task stays the same for every student; only the language support around it changes.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= B. RESEARCH ================= -->
+<section id="research">
+  <div class="wrap">
+    <div class="prose center">
+      <div class="part"><span class="letter">b</span><span class="kicker">Listen and map the space</span></div>
+      <h2>UX Research</h2>
+
+      <h3>Contextual inquiry</h3>
+      <p>As a team, we explored Socrative's existing features, interviewed college students about Socrative and the other quiz tools they use (Kahoot, Quizlet Live, Anki), and pooled our individual findings.</p>
+      <p>For Inclusive Mode, I combined three sources:</p>
+      <ul class="clean">
+        <li><b>Course concepts</b> from the inequalities challenge lectures.</li>
+        <li><b>TA feedback</b> at each checkpoint, which twice reshaped my scope.</li>
+        <li><b>Formative think-aloud sessions</b> with <b>three international graduate students</b> who had never used Socrative. Each worked through my clickable mid-fi prototype in their own setting while I recorded their reactions (recordings in <a href="#testing">section e</a>).</li>
+      </ul>
+      <p>The sessions helped me separate <b>language needs</b> from <b>missing subject knowledge</b> and from a need for <b>visual explanation</b>. The participants were friends from a small convenience sample, so their experiences guided design decisions rather than representing all multilingual learners.</p>
+
+      <h3>Affinity diagramming</h3>
+      <p>Each teammate posted individual responses from their interviews and tests onto a shared board, color-coded by feature. We then grouped them into team-wide themes. My cluster (red, top left) is sorted into strengths, problems and a suggestion.</p>
+    </div>
+
+    <figure>
+      <div class="frame"><img class="zoom" src="assets/img/affinity-board.png" alt="Team 22 affinity board with color-coded sticky notes for Inequalities, Prior Knowledge, Component Skills and Motivation." data-caption="CS6460 EdTech Group 22: affinity board of individual responses, grouped by feature."></div>
+      <figcaption><b>Team affinity board.</b> Inequalities (red, top left), Prior Knowledge (yellow), Component Skills (teal) and Motivation (orange).</figcaption>
+    </figure>
+
+    <div class="prose center">
+      <h4>My Inequalities cluster, transcribed</h4>
+    </div>
+    <div class="board">
+      <h4>Strengths</h4>
+      <div class="notes">
+        <div class="note">They liked the low-bandwidth option: "less color, less distraction."</div>
+        <div class="note">One person commented that having her other native language feels more helpful and welcoming.</div>
+        <div class="note">I included a graph for the math problem. Some found it helpful.</div>
+        <div class="note">Liked the discussion text box to share and connect with fellow students.</div>
+      </div>
+      <h4>Problems</h4>
+      <div class="notes">
+        <div class="note pink">For math problems, the participants relied less on the added language.</div>
+        <div class="note pink">Low bandwidth could be solved with school Wi-Fi.</div>
+        <div class="note pink">Some didn't think the language part made much difference.</div>
+      </div>
+      <h4>Suggestion</h4>
+      <div class="notes">
+        <div class="note green">For the language barrier, other subjects like reading comprehension or writing would make a bigger difference.</div>
+      </div>
+    </div>
+
+    <div class="prose center">
+      <h3>Key findings by theme</h3>
+      <p>Across all five features, the board settled into four themes. Inclusive Mode sits squarely in <b>accessibility and inclusion</b>. It also touches <b>limited learning support</b> because it embeds bilingual help in feedback and revision.</p>
+    </div>
+    <div class="cards">
+      <div class="card"><span class="tag">Theme 1</span><h4>Limited learning support</h4><p>"Didn't understand what they got wrong." "They were not sure which formula to use."</p></div>
+      <div class="card"><span class="tag">Theme 2</span><h4>Surface-level learning</h4><p>"Feels like trivia, rather than learning something." "Guessing rather than thinking."</p></div>
+      <div class="card"><span class="tag">Theme 3</span><h4>Motivation &amp; engagement</h4><p>"Worried about how competition impacts student motivation with the leaderboard."</p></div>
+      <div class="card" style="border-color: var(--accent);"><span class="tag">Theme 4 · my focus</span><h4>Accessibility &amp; inclusion</h4><p>"For language barrier, other subjects like reading comprehension/writing would make a bigger difference."</p></div>
+    </div>
+
+    <div class="prose center">
+      <h3>From findings to design decisions</h3>
+    </div>
+    <div class="table-wrap prose center">
+      <table>
+        <thead><tr><th>What the research showed</th><th></th><th>What I decided</th></tr></thead>
+        <tbody>
+          <tr><td>Participants leaned on the second language less for math; all suggested language-heavy subjects would benefit more.</td><td class="arrow">→</td><td>Move the feature to content with real reading and explanation demands: first a reading passage, then natural-selection explanation questions.</td></tr>
+          <tr><td>Having a native language on screen felt "more helpful and welcoming."</td><td class="arrow">→</td><td>Keep bilingual text side by side (English is never removed) and make the choice open to everyone.</td></tr>
+          <tr><td>Low-data mode was liked for "less color, less distraction," but school Wi-Fi often solves bandwidth.</td><td class="arrow">→</td><td>Reframe it as an optional <b>low-fidelity mode</b>: "a simplified layout with fewer visual distractions."</td></tr>
+          <tr><td>TA: age-appropriate recruitment and a clearer audience.</td><td class="arrow">→</td><td>Narrow to college and graduate multilingual learners, the people I could actually test with.</td></tr>
+          <tr><td>TA: integrate rather than stand alone.</td><td class="arrow">→</td><td>Embed Inclusive Mode inside Arya's prior-knowledge prequiz, so inclusion is part of a shared learning flow.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ================= C. INSPIRATIONS ================= -->
+<section id="inspirations">
+  <div class="wrap">
+    <div class="prose center">
+      <div class="part"><span class="letter">c</span><span class="kicker">Ground it in theory</span></div>
+      <h2>Design Inspirations</h2>
+      <p class="lead">Inclusive Mode rests on one learning theory, one design stance and a few usability patterns. Each shows up somewhere specific on screen.</p>
+    </div>
+
+    <div class="cards">
+      <div class="card">
+        <span class="tag">Learning theory</span>
+        <h4>Vygotsky: sociocultural theory</h4>
+        <p><b>Language as a learning tool.</b> Bilingual prompts connect a student's familiar language with new course concepts.<br><br>
+        <b>Zone of Proximal Development.</b> Feedback helps students develop an initial explanation they couldn't fully form alone.<br><br>
+        <b>Growing independence.</b> Students revise their answers and apply what they understood, moving from guided to independent work.</p>
+      </div>
+      <div class="card">
+        <span class="tag">Design stance</span>
+        <h4>Culturally responsive design</h4>
+        <p>Treat the home language as a <b>resource</b>, not a deficit. That stance shaped the <b>personal-connection prompt</b> ("think about an animal or plant you've seen…"), the <b>side-by-side bilingual presentation</b>, and <b>feedback that recognizes understanding</b> before pointing out what to rethink.</p>
+      </div>
+      <div class="card">
+        <span class="tag">Equity principle</span>
+        <h4>Choice without justification</h4>
+        <p>From the inequalities lectures on opportunity barriers and language stereotypes: language options are available to <b>everyone</b>. No one has to declare a need to get support, and the conceptual task stays the same for all students.</p>
+      </div>
+      <div class="card">
+        <span class="tag">Usability patterns</span>
+        <h4>Low interface effort</h4>
+        <p><b>Consistent navigation</b> (Back, Next, Home on every screen), <b>visible progress</b> ("Step 3 of 9 · 第三步，共九步"), and <b>readable spacing</b>. Bilingual text doubles the reading load, so the layout can't add to it.</p>
+      </div>
+    </div>
+
+    <div class="prose center">
+      <div class="callout blue">
+        <p><b>Fit with the team.</b> Our five features share a constructivist foundation: Piaget for Arya's prior-knowledge check, Vygotsky for Khoa's and Diya's features and mine, and Dewey for Moi's Inquiry Sandbox. Inclusive Mode runs <i>inside</i> Arya's Piaget-based prequiz. It adds a language layer on top of her personal-connection, factual and conceptual questions rather than replacing them.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= D. PROTOTYPING ================= -->
+<section id="prototyping">
+  <div class="wrap">
+    <div class="prose center">
+      <div class="part"><span class="letter">d</span><span class="kicker">Sketch it, then shape it</span></div>
+      <h2>Low &amp; Mid-Fidelity Prototyping</h2>
+      <p class="lead">The feature went through four versions. Each round of feedback narrowed the scope, and the final design ended up more focused than the first.</p>
+    </div>
+
+    <div class="timeline">
+      <div class="step"><h4>Sketch</h4><p>Inclusive Participation Mode: mobile, low-data, peer chat, ratios (Grade 8)</p></div>
+      <div class="step"><h4>Mid-fi</h4><p>Inclusive Guided Skill Builder: bilingual calculus with simulated low-data controls</p></div>
+      <div class="step"><h4>Figma 0</h4><p>Neighborhood-market reading activity with paired discussion</p></div>
+      <div class="step"><h4>Final</h4><p>Bilingual layer across the team's natural-selection prequiz</p></div>
+    </div>
+
+    <div class="prose center">
+      <h3>Low-fi: Inclusive Participation Mode (hand sketch)</h3>
+      <p>My first storyboard follows Lin through three moments:</p>
+      <ul class="clean">
+        <li><b>Joining with less data</b>, using a bilingual entry screen and a low-data toggle.</li>
+        <li><b>Getting online guidance</b> through teacher-moderated peer chat with bilingual prompts on a ratio problem.</li>
+        <li><b>Contributing and reflecting</b>, by sharing her reasoning anonymously with the class.</li>
+      </ul>
+    </div>
+    <figure class="center" style="max-width: 980px;">
+      <div class="frame"><img class="zoom" src="assets/low_fi_prototype.png" alt="Three-panel hand sketch titled Socrative Inclusion Participation: join with less data, online guidance, contribute and reflect." data-caption="Low-fi storyboard: Inclusive Participation Mode. Join with less data, online guidance, contribute and reflect."></div>
+      <figcaption><b>Low-fi storyboard.</b> (1) Lin joins for free and tests the first activity with EN/中文 and low-data mode on. (2) Teacher-moderated peer chat with bilingual prompts and guidance. (3) Lin shares her thoughts and reasoning online.</figcaption>
+    </figure>
+    <div class="prose center">
+      <p><b>Feedback.</b> My group considered it a reasonable starting point. The TA asked me to <b>add community examples</b> and <b>clarify the audience</b>, which led me to college and graduate students.</p>
+
+      <h3>Mid-fi: Inclusive Guided Skill Builder (clickable)</h3>
+      <p>I built a clickable prototype around a calculus problem (find the tangent line to f(x) = x² − 3x + 1 at x = 2). It demonstrated <b>bilingual controls</b>, <b>prerequisite skill review</b>, <b>hints</b>, <b>visual explanation</b> and an <b>independent retry</b>. A low-data badge showed the page weight of each screen, and the low-data controls were simulated.</p>
+    </div>
+    <figure>
+      <div class="frame"><img class="zoom" src="assets/mid_fi_prototype.png" alt="Three mid-fi screens: feedback after an incorrect answer, choose a skill to review, and review the answer after solving it." data-caption="Mid-fi screens: feedback after an incorrect answer, choosing a skill to review, and reviewing the answer."></div>
+      <figcaption><b>Mid-fi flow.</b> Left: feedback after an incorrect answer ("Not quite yet · 还不完全正确"). Middle: choose a skill to review. Right: review the answer and rate your confidence again.</figcaption>
+    </figure>
+
+    <div class="phones">
+      <figure>
+        <div class="frame"><img class="zoom" src="assets/img/midfi-bilingual.jpg" alt="Mid-fi bilingual view: calculus question in English and Chinese with graph and key-term chips." data-caption="Mid-fi, bilingual view (EN + 中文, ≈ 88 KB): graph plus key-term chips such as tangent line · 切线."></div>
+        <figcaption><b>Bilingual view.</b> EN + 中文 with the graph and key-term chips (tangent line · 切线).</figcaption>
+      </figure>
+      <figure>
+        <div class="frame"><img class="zoom" src="assets/img/midfi-lowdata.jpg" alt="Mid-fi low-data view in Chinese: the graph is hidden behind a text description and a load-image button." data-caption="Mid-fi, low-bandwidth view (中文, ≈ 3 KB): the graph is replaced by a text description with an optional load button."></div>
+        <figcaption><b>Low-bandwidth view.</b> About 3 KB: the graph becomes a text description you can load on demand.</figcaption>
+      </figure>
+    </div>
+
+    <div class="prose center">
+      <p style="margin-top: 24px;">The mid-fi made the interaction testable, but it <b>mixed language access with several math-support features</b>. When participants responded, it was hard to tell which part they were reacting to.</p>
+
+      <h3>Figma Prototype 0: a reading activity</h3>
+      <p>Testing showed that language mattered more in reading-heavy subjects, so I moved to a <b>neighborhood-market reading passage</b> ("Humanities &amp; Community Spaces · 人文与社区空间") with paired discussion and a low-bandwidth toggle in the corner.</p>
+    </div>
+    <figure class="center" style="max-width: 860px;">
+      <div class="frame"><img class="zoom" src="assets/img/proto0-market.jpg" alt="Figma Prototype 0: bilingual reading passage about a neighborhood market with a photo and a discussion question." data-caption="Figma Prototype 0: bilingual reading passage, 'More than just a neighborhood market', with a low-bandwidth toggle."></div>
+      <figcaption><b>Figma Prototype 0.</b> A bilingual passage leads into a discussion question: "What makes a place important to a community? · 是什么让一个地方对社区如此重要？"</figcaption>
+    </figure>
+    <div class="prose center">
+      <p><b>TA feedback:</b> match the rest of the team's style, and <b>integrate Inclusive Mode into the prior-knowledge prequiz on natural selection</b> so it is demonstrated in a more streamlined way. Natural-selection questions made the reading and explanation demands more visible than the math had.</p>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Dimension</th><th>Low-fi sketch</th><th>Mid-fi</th><th>Figma 0</th><th>Final</th></tr></thead>
+        <tbody>
+          <tr><td>Audience</td><td>Grade-8 bilingual learner (Lin)</td><td>College &amp; grad students</td><td>College &amp; grad students</td><td>Multilingual college learner (Alex)</td></tr>
+          <tr><td>Subject</td><td>Ratios</td><td>Calculus</td><td>Community / reading</td><td>Biology: natural selection</td></tr>
+          <tr><td>Language support</td><td>Entry + peer prompts</td><td>Controls, questions, hints, key terms</td><td>Passage + discussion</td><td>Intro, questions, feedback, revision</td></tr>
+          <tr><td>Connectivity</td><td>Low-data mode (headline)</td><td>Simulated low-data views</td><td>Low-bandwidth toggle</td><td>Optional low-fidelity mode</td></tr>
+          <tr><td>Form factor</td><td>Phone</td><td>Phone</td><td>Web</td><td>Web, team style</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ================= E. TESTING & FINAL ================= -->
+<section id="final">
+  <div class="wrap">
+    <div class="prose center">
+      <div class="part"><span class="letter">e</span><span class="kicker">Test, refine, connect</span></div>
+      <h2>User Testing &amp; Final Prototype</h2>
+
+      <h3 id="testing">Formative think-aloud testing</h3>
+      <p>Three international graduate students tried the mid-fi prototype in one formative study. Each session was a think-aloud: participants worked through the calculus question at their own laptop and talked through what they noticed while I recorded. Their responses showed three distinct needs: language access, conceptual reminders and visual explanation.</p>
+    </div>
+
+    <div class="videos">
+      <div class="video-card">
+        <video controls preload="none" playsinline poster="assets/video/think-aloud-p1.jpg"><source src="assets/video/think-aloud-p1.mp4" type="video/mp4"></video>
+        <div class="vc-body"><h4>Participant 1</h4><p>Think-aloud · 8:48 · <a href="https://drive.google.com/file/d/1J5KbtSuCTDwPAIiVmRsTDK09sltvVd-9/view" target="_blank" rel="noopener">full quality on Drive</a></p></div>
+      </div>
+      <div class="video-card">
+        <video controls preload="none" playsinline poster="assets/video/think-aloud-p2.jpg"><source src="assets/video/think-aloud-p2.mp4" type="video/mp4"></video>
+        <div class="vc-body"><h4>Participant 2</h4><p>Think-aloud · 3:02 · <a href="https://drive.google.com/file/d/1cGZX5KDtVvRgZ-hn19C9T5tqp4kNu-3M/view" target="_blank" rel="noopener">full quality on Drive</a></p></div>
+      </div>
+      <div class="video-card">
+        <video controls preload="none" playsinline poster="assets/video/think-aloud-p3.jpg"><source src="assets/video/think-aloud-p3.mp4" type="video/mp4"></video>
+        <div class="vc-body"><h4>Participant 3</h4><p>Think-aloud · 4:24 · <a href="https://drive.google.com/file/d/1bYu4PhFkCzfRgYEe_h28NU4fm1Ss6-La/view" target="_blank" rel="noopener">full quality on Drive</a></p></div>
+      </div>
+    </div>
+
+    <div class="table-wrap prose center">
+      <table>
+        <thead><tr><th>What I learned</th><th></th><th>Design response</th></tr></thead>
+        <tbody>
+          <tr><td>Two participants valued language support. One specifically highlighted the translated controls and answer choices.</td><td class="arrow">→</td><td>Keep language choices easy to find and consistent across the whole activity.</td></tr>
+          <tr><td>One needed a reminder of "tangent" and raised a concern about preparing for an English-language exam.</td><td class="arrow">→</td><td>Plan brief definitions and optional bilingual terminology that keep the English terms.</td></tr>
+          <tr><td>One valued the graph for explaining the mathematical relationship.</td><td class="arrow">→</td><td>Keep visual explanation. A clearer graph-to-text connection was my inferred improvement.</td></tr>
+          <tr><td>All three said other subject areas might benefit more from a bilingual mode than math.</td><td class="arrow">→</td><td>Shift to reading- and explanation-heavy content (Figma 0, then natural selection).</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="prose center">
+      <h3>Integration and later testing</h3>
+      <p>Following TA feedback, I embedded Inclusive Mode in the team's prior-knowledge activity. Bilingual support now runs through the <b>introduction, questions, feedback and answer revision</b>, not just the entry screen. In a later team test of the integrated prototype, one participant liked the Inequalities activity and ran into no major issues.</p>
+
+      <h3>Final prototype</h3>
+      <p>Students reach Inclusive Mode from the Socrative launch page as "a more accessible way to check what students already know." Before the quiz starts, they choose their preferences. The <b>low-fidelity mode</b> toggle gives "a simplified layout with fewer visual distractions," which echoes the "less color, less distraction" comment from testing. The <b>language mode</b> offers English only or English paired with Chinese, Spanish or Arabic. Bilingual modes always keep English alongside the translation.</p>
+    </div>
+
+    <figure>
+      <div class="frame"><img class="zoom" src="assets/final_prototype_inequalities/inclusive_mode_launch_pages.png" alt="Two final screens. Left: Inclusive mode launch page with a Prior knowledge quiz card for Biology, Natural selection. Right: quiz setup with a low-fidelity mode toggle and four language modes: English; English and Chinese; English and Spanish; English and Arabic." data-caption="Final: Inclusive Mode launch page (left) and quiz setup with display and language preferences (right)."></div>
+      <figcaption><b>Launch → setup.</b> Left: the Inclusive Mode launch tile for the natural-selection prior-knowledge quiz. Right: optional low-fidelity mode and four language modes, open to every student.</figcaption>
+    </figure>
+
+    <div class="grid-2">
+      <figure>
+        <div class="frame"><img class="zoom" src="assets/final_prototype_inequalities/natural_selection_start_page.png" alt="Final start page in English and Chinese: Natural selection. Before the lesson, tell us what you think. You'll do 3 things, about 5 to 7 minutes." data-caption="Final: bilingual start page, which sets expectations (3 things, about 5–7 minutes, not a grade)."></div>
+        <figcaption><b>Step 1 of 9: introduction.</b> Sets expectations in both languages: "This is a starting point, not a grade" and three short tasks in about 5–7 minutes.</figcaption>
+      </figure>
+      <figure>
+        <div class="frame"><img class="zoom" src="assets/img/final-question.jpg" alt="Final question screen in English and Chinese with confidence rating." data-caption="Final: Question 1 with bilingual stem, choices and confidence rating."></div>
+        <figcaption><b>Question 1.</b> Bilingual stem, answer choices and confidence rating (Just guessing · 只是猜测 → Very sure · 非常确定).</figcaption>
+      </figure>
+    </div>
+
+    <figure>
+      <div class="frame"><img class="zoom" src="assets/img/final-nine-screens.png" alt="All nine final screens of the Inclusive Mode student prequiz." data-caption="01B: Inclusive Mode student prequiz, all nine screens."></div>
+      <figcaption><b>The full nine-screen flow:</b> introduction → personal connection → Question 1 → Question 2 → submission review → feedback → revision → revised feedback → completion. The sequence takes a student's first explanation and gives them a real chance to reconsider it, with English–Chinese support throughout.</figcaption>
+    </figure>
+
+    <div class="prose center">
+      <h3>Walkthrough</h3>
+    </div>
+    <div class="center" style="max-width: 900px;">
+      <div class="embed">
+        <iframe src="https://drive.google.com/file/d/1Xj7Lu40CMOERWDJzNLWDj5wnZXKVMjK-/preview" title="Inclusive Mode final prototype walkthrough" allow="autoplay; fullscreen" allowfullscreen loading="lazy"></iframe>
+      </div>
+      <p class="small muted" style="margin-top: 10px;">Final prototype walkthrough. If it doesn't load, <a href="https://drive.google.com/file/d/1Xj7Lu40CMOERWDJzNLWDj5wnZXKVMjK-/view" target="_blank" rel="noopener">open it on Google Drive</a>.</p>
+    </div>
+
+    <div class="prose center">
+      <h3>Designed to connect</h3>
+      <p>Inclusive Mode isn't a separate app. In the team's Figma file, <b>01B: Inclusive Mode – Student Prequiz</b> branches from the same launch page as the prior-knowledge prequiz (01), the teacher review (02), the Guided Skill Builder, the Inquiry Sandbox and Question Creator. Every feature shares fonts, buttons and Socrative's look.</p>
+    </div>
+    <figure class="center" style="max-width: 860px;">
+      <div class="frame"><img class="zoom" src="assets/img/prototype-flow.png" alt="Figma prototype flow map connecting all five team features, including 01B Inclusive Mode Student Prequiz." data-caption="Team Figma prototype flow: all five features wired to one launch page."></div>
+      <figcaption><b>Team prototype flow</b> in Figma. Inclusive Mode (top left) is wired into the shared launch page.</figcaption>
+    </figure>
+
+    <div class="prose center">
+      <h3>Try it yourself</h3>
+      <div class="buttons">
+        <a class="btn primary" href="https://www.figma.com/proto/4pDbtlfx5TLGc4MhVM8cNQ/Full-Figma-0-Design?node-id=2250-508&amp;t=gZOqJcaahljsVCKS-1&amp;starting-point-node-id=2250%3A508" target="_blank" rel="noopener">Team prototype (all five features)</a>
+        <a class="btn" href="https://drive.google.com/file/d/1UtmTUFUdwgpJgjt8gnhF02RmjB5TqKv3/view" target="_blank" rel="noopener">Team demo video</a>
+        <a class="btn" href="assets/final_powerpoint/CS%206460%20Final%20presentation%20.pdf" target="_blank" rel="noopener">Team presentation (PDF)</a>
+      </div>
+
+      <h3>Reflection</h3>
+      <p class="quote">Language inclusion has to work throughout an activity, including instructions, feedback and revision. A translated entry screen alone is not enough.</p>
+      <p>User feedback showed me which kinds of support mattered in practice: understandable controls, reminders of unfamiliar terminology, and visual explanations. The TA's advice to integrate my work into the prior-knowledge activity gave the feature a clearer purpose. Inclusion became part of a shared learning flow rather than an isolated demonstration.</p>
+      <p>My early scope was too broad. I changed both the target audience and the learning activity before settling on a focused design, and that created rework. Bilingual content also exposed a layout problem: a second language can crowd the screen. I learned to treat <b>readable text and adequate spacing as part of accessibility</b>, instead of shrinking everything to fit.</p>
+    </div>
+    <div class="reflect prose center">
+      <div class="card">
+        <h4>Learned</h4>
+        <ul>
+          <li>Inclusion needs to run the full length of an activity, not sit only at the entry screen.</li>
+          <li>Spacing and readability are accessibility features, especially with two languages on screen.</li>
+          <li>A small convenience sample gives direction, not proof that a design improves learning or belonging.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h4>Next</h4>
+        <ul>
+          <li>Test language-option discovery, feedback comprehension and bilingual readability with a broader group.</li>
+          <li>Add brief bilingual term reminders that keep the English terms.</li>
+          <li>Measure whether Inclusive Mode actually changes learning outcomes and students' sense of belonging.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© 2026 Aiwei Ivy Zhang · CS 6460 Team 22 · Socrative Redesign</span>
+    <a href="#top">Back to top ↑</a>
+  </div>
+</footer>
+
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Enlarged image">
+  <button type="button" aria-label="Close">×</button>
+  <img alt="">
+  <div class="lb-cap"></div>
+</div>
+
+<script>
+  // Lightbox: click any .zoom image to enlarge
+  (function () {
+    const lb = document.getElementById('lightbox');
+    const lbImg = lb.querySelector('img');
+    const lbCap = lb.querySelector('.lb-cap');
+    document.querySelectorAll('img.zoom').forEach(img => {
+      img.addEventListener('click', () => {
+        lbImg.src = img.currentSrc || img.src;
+        lbImg.alt = img.alt;
+        lbCap.textContent = img.dataset.caption || '';
+        lb.classList.add('open');
+        document.body.style.overflow = 'hidden';
+      });
+    });
+    const close = () => { lb.classList.remove('open'); document.body.style.overflow = ''; };
+    lb.addEventListener('click', close);
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+  })();
+
+  // Scrollspy: highlight the current section in the jump bar
+  (function () {
+    const links = [...document.querySelectorAll('.jump a')];
+    const sections = links.map(a => document.querySelector(a.getAttribute('href')));
+    const update = () => {
+      const y = window.scrollY + 120;
+      let current = -1;
+      sections.forEach((s, i) => { if (s.offsetTop <= y) current = i; });
+      links.forEach((a, i) => a.classList.toggle('active', i === current));
+    };
+    document.addEventListener('scroll', update, { passive: true });
+    update();
+  })();
+</script>
+</body>
+</html>
